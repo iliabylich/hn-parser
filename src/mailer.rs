@@ -1,67 +1,57 @@
 use crate::{non_empty_vec::NonEmptyVec, state::Job, views::Views};
 use anyhow::{Context as _, Result};
-use lettre::{
-    AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor,
-    message::{MultiPart, header::ContentType},
-    transport::smtp::authentication::Credentials,
-};
+use mail_send::{Credentials, SmtpClientBuilder, mail_builder::MessageBuilder};
+use std::time::Duration;
 
-#[derive(Debug)]
-pub(crate) struct Mailer(AsyncSmtpTransport<Tokio1Executor>);
+pub(crate) struct Mailer {
+    builder: SmtpClientBuilder<String>,
+}
 
 impl Mailer {
-    pub(crate) fn new(credentials: Credentials) -> Result<Self> {
-        let mailer = AsyncSmtpTransport::<Tokio1Executor>::starttls_relay("smtp.gmail.com")
+    pub(crate) fn new(credentials: Credentials<String>) -> Result<Self> {
+        let builder = SmtpClientBuilder::new(String::from("smtp.gmail.com"), 587)
+            .map_err(anyhow::Error::msg)
             .context("failed to construct mailer")?
-            .port(587)
-            .credentials(credentials)
-            .build();
-        Ok(Self(mailer))
+            .implicit_tls(false)
+            .timeout(Duration::from_secs(60))
+            .credentials(credentials);
+        Ok(Self { builder })
     }
 
-    async fn send_message(&self, message: Message) {
-        match self.0.send(message).await {
-            Ok(_) => log::info!("Email has been successfully sent!"),
-            Err(e) => log::error!("failed to send an email: {e:?}"),
+    async fn send_message(&self, message: MessageBuilder<'_>) -> Result<()> {
+        let mut client = self
+            .builder
+            .connect()
+            .await
+            .context("failed to connect to SMTP server")?;
+        client
+            .send(message)
+            .await
+            .context("failed to send an email")?;
+        if let Err(err) = client.quit().await {
+            log::warn!("failed to close SMTP connection: {err:?}");
         }
+        Ok(())
     }
 
-    async fn send_html_email(&self, subject: &str, body: String) -> Result<()> {
-        let message = Message::builder()
-            .from(
-                "HN Jobs app <ibylich@gmail.com>"
-                    .parse()
-                    .context("failed to parse from")?,
-            )
-            .to("Ilya Bylich <ibylich@gmail.com>"
-                .parse()
-                .context("failed to parse to")?)
+    async fn send_html_email(&self, subject: &str, body: String) {
+        let message = MessageBuilder::new()
+            .from(("HN Jobs app", "ibylich@gmail.com"))
+            .to(("Ilya Bylich", "ibylich@gmail.com"))
             .subject(subject)
-            .multipart(
-                MultiPart::alternative()
-                    .singlepart(
-                        lettre::message::SinglePart::builder()
-                            .header(ContentType::TEXT_PLAIN)
-                            .body(String::from(
-                                "Fallback body, if you see it then something went wrong.",
-                            )),
-                    )
-                    .singlepart(
-                        lettre::message::SinglePart::builder()
-                            .header(ContentType::TEXT_HTML)
-                            .body(body),
-                    ),
-            )
-            .context("Failed to build email message")?;
+            .text_body("Fallback body, if you see it then something went wrong.")
+            .html_body(body);
 
-        self.send_message(message).await;
-        Ok(())
+        match self.send_message(message).await {
+            Ok(()) => log::info!("Email has been successfully sent!"),
+            Err(err) => log::error!("{err:?}"),
+        }
     }
 
     pub(crate) async fn send(&self, jobs: NonEmptyVec<Job>) -> Result<()> {
         let jobs = jobs.into_vec();
         let body = Views::jobs_email(jobs)?;
-        self.send_html_email("New jobs from HN", body).await?;
+        self.send_html_email("New jobs from HN", body).await;
         Ok(())
     }
 }

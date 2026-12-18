@@ -1,5 +1,5 @@
 use crate::{config::Config, mailer::Mailer, non_empty_vec::NonEmptyVec, state::Job};
-use lettre::transport::smtp::authentication::Credentials;
+use mail_send::Credentials;
 use tokio::{
     sync::mpsc::{Receiver, Sender},
     task::JoinHandle,
@@ -10,13 +10,13 @@ pub(crate) struct MailerTask;
 impl MailerTask {
     pub(crate) fn spawn(config: &Config) -> (JoinHandle<()>, MailerTaskCtl) {
         let (tx, rx) = tokio::sync::mpsc::channel(8);
-        let credentials = Credentials::from((&config.gmail_email, &config.gmail_password));
+        let credentials = Credentials::from((config.gmail_email.clone(), config.gmail_password.clone()));
         let handle = tokio::spawn(async move { r#loop(rx, credentials).await });
         (handle, MailerTaskCtl(tx))
     }
 }
 
-async fn r#loop(mut rx: Receiver<NonEmptyVec<Job>>, credentials: Credentials) {
+async fn r#loop(mut rx: Receiver<NonEmptyVec<Job>>, credentials: Credentials<String>) {
     let mailer = match Mailer::new(credentials) {
         Ok(mailer) => mailer,
         Err(err) => {
