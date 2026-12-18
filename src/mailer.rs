@@ -1,4 +1,4 @@
-use crate::{state::Job, views::Views};
+use crate::{app_state::Job, config::Config, views::Views};
 use anyhow::{Context as _, Result};
 use mail_send::{Credentials, SmtpClientBuilder, mail_builder::MessageBuilder};
 use std::time::Duration;
@@ -8,7 +8,10 @@ pub(crate) struct Mailer {
 }
 
 impl Mailer {
-    pub(crate) fn new(credentials: Credentials<String>) -> Result<Self> {
+    pub(crate) fn new(config: &Config) -> Result<Self> {
+        let credentials =
+            Credentials::from((config.gmail_email.clone(), config.gmail_password.clone()));
+
         let builder = SmtpClientBuilder::new(String::from("smtp.gmail.com"), 587)
             .map_err(anyhow::Error::msg)
             .context("failed to construct mailer")?

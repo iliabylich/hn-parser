@@ -1,4 +1,4 @@
-use crate::state::{Job, Post};
+use crate::app_state::{Job, Post};
 use askama::Template;
 
 macro_rules! timeago {

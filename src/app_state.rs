@@ -1,14 +1,14 @@
 use crate::{highlighter::Highlighter, hn_client::Item};
 use std::collections::HashMap;
 
-pub(crate) struct State {
+pub(crate) struct AppState {
     pub(crate) post: Post,
     pub(crate) jobs: HashMap<u32, Job>,
     pub(crate) list: Vec<Job>,
     highlighter: Highlighter,
 }
 
-impl State {
+impl AppState {
     pub(crate) fn new(highlighter: Highlighter) -> Self {
         Self {
             post: Post::default(),

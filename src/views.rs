@@ -2,7 +2,7 @@ use anyhow::{Context as _, Result};
 use askama::Template;
 
 use crate::{
-    state::{Job, Post},
+    app_state::{Job, Post},
     templates::{Email, Index, OUTPUT_CSS},
 };
 

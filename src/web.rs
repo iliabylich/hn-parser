@@ -1,4 +1,6 @@
-use crate::{app_error::AppError, config::Config, state_task::StateTaskCtl, views::Views};
+use std::sync::Arc;
+
+use crate::{app_error::AppError, app_state::AppState, config::Config, views::Views};
 use anyhow::Context as _;
 use anyhow::Result;
 use axum::{
@@ -8,17 +10,20 @@ use axum::{
     response::{Html, IntoResponse},
     routing::get,
 };
-use tokio::net::TcpListener;
 use tokio::task::JoinHandle;
+use tokio::{net::TcpListener, sync::Mutex};
 
 pub(crate) struct Web;
 
 impl Web {
-    pub(crate) async fn spawn(state_ctl: StateTaskCtl, config: &Config) -> Result<JoinHandle<()>> {
+    pub(crate) async fn spawn(
+        config: &Config,
+        state: Arc<Mutex<AppState>>,
+    ) -> Result<JoinHandle<()>> {
         let app = Router::new()
             .route("/", get(get_jobs))
             .route("/jobs/output.css", get(output_css))
-            .with_state(state_ctl);
+            .with_state(state);
 
         let port = config.port;
         let listener = TcpListener::bind(("127.0.0.1", port))
@@ -36,8 +41,11 @@ impl Web {
     }
 }
 
-async fn get_jobs(State(state): State<StateTaskCtl>) -> Result<Html<String>, AppError> {
-    let (post, jobs) = state.get().await?;
+async fn get_jobs(State(state): State<Arc<Mutex<AppState>>>) -> Result<Html<String>, AppError> {
+    let (post, jobs) = {
+        let state = state.lock().await;
+        state.get()
+    };
     let html = Views::index(post, jobs)?;
     Ok(Html(html))
 }

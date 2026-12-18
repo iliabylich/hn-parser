@@ -1,18 +1,18 @@
+use std::sync::Arc;
+
 use crate::{
-    config::Config, mailer_task::MailerTask, scraper_task::ScraperTask, state_task::StateTask,
-    web::Web,
+    app_state::AppState, config::Config, highlighter::Highlighter, scraper::Scraper, web::Web,
 };
 use anyhow::Result;
+use tokio::sync::Mutex;
 
 mod app_error;
+mod app_state;
 mod config;
 mod highlighter;
 mod hn_client;
 mod mailer;
-mod mailer_task;
-mod scraper_task;
-mod state;
-mod state_task;
+mod scraper;
 mod templates;
 mod views;
 mod web;
@@ -28,26 +28,14 @@ async fn main() -> Result<()> {
     let config = Config::read()?;
     log::info!("Running with config {config:?}");
 
-    let (scraper, mut scraper_rx) = ScraperTask::spawn(&config);
-    let (state, state_ctl, mut state_rx) = StateTask::spawn(&config)?;
-    let (mailer, mailer_ctl) = MailerTask::spawn(&config);
-    let web = Web::spawn(state_ctl.clone(), &config).await?;
+    let highlighter = Highlighter::new(&config)?;
+    let state = Arc::new(Mutex::new(AppState::new(highlighter)));
 
-    let router = tokio::spawn(async move {
-        loop {
-            tokio::select! {
-                Some((root, items)) = scraper_rx.recv() => {
-                    state_ctl.set(root, items).await;
-                }
+    let scraper = Scraper::spawn(&config, Arc::clone(&state))?;
 
-                Some(new_jobs) = state_rx.recv() => {
-                    mailer_ctl.send(new_jobs).await;
-                }
-            }
-        }
-    });
+    let web = Web::spawn(&config, Arc::clone(&state)).await?;
 
-    tokio::try_join!(scraper, state, mailer, router, web)?;
+    tokio::try_join!(scraper, web)?;
 
     Ok(())
 }
