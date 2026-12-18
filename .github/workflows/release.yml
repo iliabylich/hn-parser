@@ -44,3 +44,8 @@ jobs:
         with:
           artifacts: "target/debian/*.deb"
           tag: v${{ inputs.version }}
+
+      - env:
+          DEB_DEPLOY_URL: ${{ secrets.DEB_DEPLOY_URL }}
+          DEB_DEPLOY_TOKEN: ${{ secrets.DEB_DEPLOY_TOKEN }}
+        run: ./.github/scripts/deploy-deb.sh target/debian/hnparser_${{ inputs.version }}_amd64.deb
