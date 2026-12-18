@@ -4,7 +4,7 @@ use crate::{
     app_state::AppState, config::Config, highlighter::Highlighter, scraper::Scraper, web::Web,
 };
 use anyhow::Result;
-use tokio::sync::Mutex;
+use parking_lot::Mutex;
 
 mod app_state;
 mod config;

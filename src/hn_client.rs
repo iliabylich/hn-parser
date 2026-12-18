@@ -69,7 +69,7 @@ impl Client {
         bail!("failed to find post")
     }
 
-    pub(crate) async fn get_json<T: DeserializeOwned>(&self, url: &str) -> Result<T> {
+    async fn get_json<T: DeserializeOwned>(&self, url: &str) -> Result<T> {
         let uri = url.parse().context("invalid url")?;
         let response = self.inner.get(uri).await.context("request failed")?;
         let status = response.status();

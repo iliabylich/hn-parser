@@ -10,8 +10,9 @@ use axum::{
     response::{Html, IntoResponse},
     routing::get,
 };
+use parking_lot::Mutex;
+use tokio::net::TcpListener;
 use tokio::task::JoinHandle;
-use tokio::{net::TcpListener, sync::Mutex};
 
 pub(crate) struct Web;
 
@@ -42,7 +43,7 @@ impl Web {
 }
 
 async fn index(State(state): State<Arc<Mutex<AppState>>>) -> Html<String> {
-    let state = state.lock().await;
+    let state = state.lock();
     let (post, jobs) = state.get();
     Html(Views::index(post, jobs))
 }

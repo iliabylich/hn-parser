@@ -1,7 +1,8 @@
 use crate::{app_state::AppState, config::Config, hn_client::Client, mailer::Mailer};
 use anyhow::{Context as _, Result};
 use std::{sync::Arc, time::Duration};
-use tokio::{sync::Mutex, task::JoinHandle, time::interval};
+use parking_lot::Mutex;
+use tokio::{task::JoinHandle, time::interval};
 
 pub(crate) struct Scraper;
 
@@ -25,7 +26,7 @@ impl Scraper {
     async fn tick(client: &Client, mailer: &Mailer, state: &Arc<Mutex<AppState>>) -> Result<()> {
         let (root, items) = client.fetch().await?;
 
-        let Some(diff) = state.lock().await.push_and_return_diff(root, items) else {
+        let Some(diff) = state.lock().push_and_return_diff(root, items) else {
             return Ok(());
         };
         mailer.send(&diff).await;
