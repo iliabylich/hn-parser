@@ -29,12 +29,12 @@ async fn r#loop(
     mut rx: Receiver<StateTaskRequest>,
     highlighter: Highlighter,
 ) {
-    let mut state = State::default();
+    let mut state = State::new(highlighter);
 
     while let Some(req) = rx.recv().await {
         match req {
             StateTaskRequest::Set { root, items } => {
-                if let Some(new_jobs) = state.push_and_return_diff(root, items, &highlighter) {
+                if let Some(new_jobs) = state.push_and_return_diff(root, items) {
                     if tx.send(new_jobs).await.is_err() {
                         log::error!("failed to send new jobs: channel is closed");
                         break;

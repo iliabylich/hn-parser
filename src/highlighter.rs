@@ -1,11 +1,14 @@
 use crate::config::Config;
 use anyhow::{Context as _, Result};
-use std::sync::Arc;
+use std::borrow::Cow;
 
 #[derive(Debug, Default, Clone)]
 pub(crate) struct Highlighter {
-    regexes: Arc<Vec<regex::Regex>>,
+    regexes: Vec<regex::Regex>,
 }
+
+const PRE: &str = r#"<span class="highlight-container"><span class="highlight">"#;
+const POST: &str = r#"</span></span>"#;
 
 impl Highlighter {
     pub(crate) fn new(config: &Config) -> Result<Self> {
@@ -20,22 +23,22 @@ impl Highlighter {
                     .context("invalid regex")
             })
             .collect::<Result<Vec<_>>>()?;
-        Ok(Self {
-            regexes: Arc::new(regexes),
-        })
+        Ok(Self { regexes })
     }
 
-    pub(crate) fn can_highlight(&self, text: &str) -> bool {
-        self.regexes.iter().any(|regex| regex.is_match(text))
-    }
+    pub(crate) fn highlight(&self, mut text: String) -> Option<String> {
+        let replacer = |captures: &regex::Captures<'_>| format!("{PRE}{}{POST}", &captures[0]);
 
-    pub(crate) fn highlight(&self, text: &mut String, pre: &str, post: &str) {
+        let mut changed = false;
         for re in self.regexes.iter() {
-            *text = re
-                .replace_all(text, |captures: &regex::Captures<'_>| {
-                    format!("{pre}{}{post}", &captures[0])
-                })
-                .to_string();
+            match re.replace_all(&text, replacer) {
+                Cow::Borrowed(_) => {}
+                Cow::Owned(new) => {
+                    text = new;
+                    changed = true;
+                }
+            }
         }
+        changed.then_some(text)
     }
 }

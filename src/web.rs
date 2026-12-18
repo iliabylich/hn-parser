@@ -1,7 +1,4 @@
-use crate::{
-    app_error::AppError, config::Config, highlighter::Highlighter, state_task::StateTaskCtl,
-    views::Views,
-};
+use crate::{app_error::AppError, config::Config, state_task::StateTaskCtl, views::Views};
 use anyhow::Context as _;
 use anyhow::Result;
 use axum::{
@@ -21,16 +18,14 @@ impl Web {
         let app = Router::new()
             .route("/", get(get_jobs))
             .route("/jobs/output.css", get(output_css))
-            .with_state((state_ctl, Highlighter::new(config)?));
+            .with_state(state_ctl);
 
         let port = config.port;
         let listener = TcpListener::bind(("127.0.0.1", port))
             .await
             .context("failed to bind")?;
-        log::info!(
-            "Listening on {}",
-            listener.local_addr().context("failed to get local addr")?
-        );
+        let addr = listener.local_addr().context("failed to get local addr")?;
+        log::info!("Listening on {addr}");
 
         let handle = tokio::spawn(async move {
             if let Err(err) = axum::serve(listener, app).await {
@@ -41,22 +36,8 @@ impl Web {
     }
 }
 
-async fn get_jobs(
-    State((state, highlighter)): State<(StateTaskCtl, Highlighter)>,
-) -> Result<Html<String>, AppError> {
+async fn get_jobs(State(state): State<StateTaskCtl>) -> Result<Html<String>, AppError> {
     let (post, jobs) = state.get().await?;
-
-    const HIGHLIGHT_PRE: &str = r#"<span class="highlight-container"><span class="highlight">"#;
-    const HIGHLIGHT_POST: &str = r#"</span></span>"#;
-
-    let jobs = jobs
-        .into_iter()
-        .map(|mut job| {
-            highlighter.highlight(&mut job.text, HIGHLIGHT_PRE, HIGHLIGHT_POST);
-            job
-        })
-        .collect::<Vec<_>>();
-
     let html = Views::index(post, jobs)?;
     Ok(Html(html))
 }

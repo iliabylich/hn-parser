@@ -1,31 +1,42 @@
 use crate::{highlighter::Highlighter, hn_client::Item};
 use std::collections::HashMap;
 
-#[derive(Default)]
 pub(crate) struct State {
     pub(crate) post: Post,
     pub(crate) jobs: HashMap<u32, Job>,
     pub(crate) list: Vec<Job>,
+    highlighter: Highlighter,
 }
 
 impl State {
+    pub(crate) fn new(highlighter: Highlighter) -> Self {
+        Self {
+            post: Post::default(),
+            jobs: HashMap::new(),
+            list: vec![],
+            highlighter,
+        }
+    }
+
     pub(crate) fn push_and_return_diff(
         &mut self,
         root: Item,
         items: Vec<Item>,
-        highlighter: &Highlighter,
     ) -> Option<Vec<Job>> {
-        self.post = Post::from(root);
         let mut new = vec![];
+
+        self.post = Post::from(root);
         for item in items {
-            let job = Job::from(item);
-            if !highlighter.can_highlight(&job.text) {
+            let mut job = Job::from(item);
+            if self.jobs.contains_key(&job.id) {
                 continue;
             }
+            let Some(highlighted) = self.highlighter.highlight(job.text) else {
+                continue;
+            };
+            job.text = highlighted;
 
-            if !self.jobs.contains_key(&job.id) {
-                new.push(job.clone());
-            }
+            new.push(job.clone());
             self.jobs.insert(job.id, job);
         }
         self.list = self.jobs.values().cloned().collect::<Vec<_>>();
