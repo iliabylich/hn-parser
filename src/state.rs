@@ -1,4 +1,4 @@
-use crate::{highlighter::Highlighter, non_empty_vec::NonEmptyVec, scraper::Item};
+use crate::{highlighter::Highlighter, hn_client::Item, non_empty_vec::NonEmptyVec};
 use std::collections::HashMap;
 
 #[derive(Default)]
@@ -77,19 +77,6 @@ impl From<Item> for Job {
             text: item.text.unwrap_or_default(),
             by: item.by.unwrap_or_default(),
             time: item.time,
-        }
-    }
-}
-
-impl Job {
-    pub(crate) fn fixture() -> Self {
-        const LOREM_IPSUM_WITH_RUST: &str = "Lorem ipsum dolor sit amet, consectetur adipiscing Rust elit, sed RUST do eiusmod tempor incididunt ut labore et rust dolore magna aliqua.";
-
-        Self {
-            id: 12345,
-            text: LOREM_IPSUM_WITH_RUST.repeat(15),
-            by: "Username".to_string(),
-            time: 1298888434,
         }
     }
 }

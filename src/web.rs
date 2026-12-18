@@ -1,6 +1,6 @@
 use crate::{
-    app_error::AppError, config::Config, highlighter::Highlighter, state::Job,
-    state_task::StateTaskCtl, views::Views,
+    app_error::AppError, config::Config, highlighter::Highlighter, state_task::StateTaskCtl,
+    views::Views,
 };
 use anyhow::Context as _;
 use anyhow::Result;
@@ -19,8 +19,7 @@ pub(crate) struct Web;
 impl Web {
     pub(crate) async fn spawn(state_ctl: StateTaskCtl, config: &Config) -> Result<JoinHandle<()>> {
         let app = Router::new()
-            .route("/jobs", get(get_jobs))
-            .route("/preview", get(preview))
+            .route("/", get(get_jobs))
             .route("/jobs/output.css", get(output_css))
             .with_state((state_ctl, Highlighter::new(config)?));
 
@@ -59,11 +58,6 @@ async fn get_jobs(
         .collect::<Vec<_>>();
 
     let html = Views::index(post, jobs)?;
-    Ok(Html(html))
-}
-
-async fn preview() -> Result<Html<String>, AppError> {
-    let html = Views::jobs_email(vec![Job::fixture(); 10])?;
     Ok(Html(html))
 }
 

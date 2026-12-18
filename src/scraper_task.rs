@@ -1,7 +1,6 @@
 use crate::{
     config::Config,
-    http_client::Client,
-    scraper::{Item, User},
+    hn_client::{Client, Item},
 };
 use anyhow::{Context as _, Result};
 use std::time::Duration;
@@ -40,12 +39,7 @@ async fn r#loop(tx: Sender<(Item, Vec<Item>)>, mut delay: Interval) {
 }
 
 async fn fetch(client: &Client, tx: &Sender<(Item, Vec<Item>)>) -> Result<()> {
-    let user = User::get(client).await?;
-    let root_item = user.last_item(client).await?;
-    let kids = root_item.kids.clone().unwrap_or_default();
-    let items = Item::get_many(client, &kids).await?;
-    tx.send((root_item, items))
-        .await
-        .context("channel is closed")?;
+    let (root, items) = client.fetch().await?;
+    tx.send((root, items)).await.context("channel is closed")?;
     Ok(())
 }

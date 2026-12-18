@@ -1,8 +1,8 @@
 use crate::{
     config::Config,
     highlighter::Highlighter,
+    hn_client::Item,
     non_empty_vec::NonEmptyVec,
-    scraper::Item,
     state::{Job, Post, State},
 };
 use anyhow::{Context as _, Result, bail};
