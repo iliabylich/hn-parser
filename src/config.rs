@@ -2,7 +2,7 @@ use anyhow::{Context as _, Result};
 
 pub(crate) struct Config {
     pub(crate) port: u16,
-    pub(crate) poll_interval_in_seconds: u64,
+    poll_interval_in_seconds: u64,
     pub(crate) keywords: Vec<String>,
     pub(crate) gmail_email: String,
     pub(crate) gmail_password: String,

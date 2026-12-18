@@ -39,7 +39,7 @@ impl Views {
             .unwrap_or_else(|err| unreachable!("{err:?}"))
     }
 
-    pub(crate) fn jobs_email(jobs: &[Job]) -> String {
+    pub(crate) fn email(jobs: &[Job]) -> String {
         Email { jobs }
             .render()
             .unwrap_or_else(|err| unreachable!("{err:?}"))

@@ -102,8 +102,8 @@ impl Client {
 }
 
 #[derive(Deserialize, Debug)]
-pub(crate) struct User {
-    pub(crate) submitted: Vec<u32>,
+struct User {
+    submitted: Vec<u32>,
 }
 
 fn user_url(username: &str) -> String {

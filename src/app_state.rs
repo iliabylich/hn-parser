@@ -2,9 +2,9 @@ use crate::{highlighter::Highlighter, hn_client::Item};
 use std::collections::HashMap;
 
 pub(crate) struct AppState {
-    pub(crate) post: Post,
-    pub(crate) jobs: HashMap<u32, Job>,
-    pub(crate) list: Vec<Job>,
+    post: Post,
+    jobs: HashMap<u32, Job>,
+    list: Vec<Job>,
     highlighter: Highlighter,
 }
 
