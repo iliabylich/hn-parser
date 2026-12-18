@@ -1,4 +1,5 @@
 [package]
+authors = ["Ilya Bylich <ibylich@gmail.com>"]
 description = "HN parser"
 edition = "2024"
 license = "MIT"
