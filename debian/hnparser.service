@@ -1,14 +1,12 @@
 [Unit]
 AssertPathExists=/usr/bin/hnparser
-AssertPathExists=/etc/hnparser/env
+ConditionPathExists=/etc/hnparser/env
 
 [Service]
-WorkingDirectory=~
+DynamicUser=yes
 EnvironmentFile=/etc/hnparser/env
 ExecStart=/usr/bin/hnparser
 Restart=always
-PrivateTmp=false
-NoNewPrivileges=true
 
 [Install]
 WantedBy=default.target

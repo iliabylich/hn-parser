@@ -30,10 +30,12 @@ hide = true
 run = "npx @tailwindcss/cli -i templates/index.css -o ./templates/output.css --watch"
 
 [tasks.release]
+usage = 'flag "--version <version>" required=#true help="Release version in MAJOR.MINOR.PATCH format"'
+tools = { "cargo:cargo-deb" = "latest" }
 run = """
 npm install
 npx @tailwindcss/cli -i templates/index.css -o ./templates/output.css --minify
-cargo build --release --target=x86_64-unknown-linux-musl
+cargo deb --target=x86_64-unknown-linux-musl --deb-version "{{usage.version}}"
 """
 
 [tasks."cargo:outdated"]

@@ -38,9 +38,9 @@ jobs:
       - run: sudo apt install musl-tools
 
       - uses: jdx/mise-action@v5
-      - run: mise run release
+      - run: mise run release --version "$VERSION"
 
       - uses: ncipollo/release-action@v1
         with:
-          artifacts: "target/x86_64-unknown-linux-musl/release/hnparser,debian/hnparser.service"
+          artifacts: "target/debian/*.deb"
           tag: v${{ inputs.version }}

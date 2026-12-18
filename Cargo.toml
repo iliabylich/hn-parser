@@ -1,4 +1,5 @@
 [package]
+description = "HN parser"
 edition = "2024"
 license = "MIT"
 name = "hnparser"
@@ -46,15 +47,13 @@ parking_lot = "0.13"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 timeago = { version = "0.6", default-features = false }
-tokio = { version = "1", features = [
-  "rt",
-  "macros",
-  "fs",
-  "net",
-  "time",
-] }
+tokio = { version = "1", features = ["rt", "macros", "fs", "net", "time"] }
 log = "0.4"
 env_logger = { version = "0.11.8", default-features = false }
+
+[package.metadata.deb]
+maintainer-scripts = "debian/"
+systemd-units = {}
 
 [profile.release]
 opt-level = "z"
