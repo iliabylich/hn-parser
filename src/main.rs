@@ -12,7 +12,6 @@ mod highlighter;
 mod hn_client;
 mod mailer;
 mod scraper;
-mod templates;
 mod views;
 mod web;
 

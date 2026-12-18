@@ -46,8 +46,8 @@ impl AppState {
         if new.is_empty() { None } else { Some(new) }
     }
 
-    pub(crate) fn get(&self) -> (Post, Vec<Job>) {
-        (self.post.clone(), self.list.clone())
+    pub(crate) fn get(&self) -> (&Post, &[Job]) {
+        (&self.post, &self.list)
     }
 }
 

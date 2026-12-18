@@ -25,11 +25,10 @@ impl Scraper {
     async fn tick(client: &Client, mailer: &Mailer, state: &Arc<Mutex<AppState>>) -> Result<()> {
         let (root, items) = client.fetch().await?;
 
-        let mut state = state.lock().await;
-        let Some(diff) = state.push_and_return_diff(root, items) else {
+        let Some(diff) = state.lock().await.push_and_return_diff(root, items) else {
             return Ok(());
         };
-        mailer.send(diff).await;
+        mailer.send(&diff).await;
         Ok(())
     }
 }

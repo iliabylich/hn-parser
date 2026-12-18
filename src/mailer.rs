@@ -51,7 +51,7 @@ impl Mailer {
         }
     }
 
-    pub(crate) async fn send(&self, jobs: Vec<Job>) {
+    pub(crate) async fn send(&self, jobs: &[Job]) {
         let body = Views::jobs_email(jobs);
         self.send_html_email("New jobs from HN", body).await;
     }
