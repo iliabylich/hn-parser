@@ -13,14 +13,15 @@ pub(crate) struct Client {
 }
 
 impl Client {
-    pub(crate) fn new() -> Self {
+    pub(crate) fn new() -> Result<Self> {
         let connector = HttpsConnectorBuilder::new()
-            .with_webpki_roots()
+            .with_provider_and_platform_verifier(rustls::crypto::aws_lc_rs::default_provider())
+            .context("failed to initialize platform verifier")?
             .https_only()
             .enable_http1()
             .build();
         let inner = HyperClient::builder(TokioExecutor::new()).build(connector);
-        Self { inner }
+        Ok(Self { inner })
     }
 
     pub(crate) async fn get_json<T: DeserializeOwned>(&self, url: &str) -> Result<T> {

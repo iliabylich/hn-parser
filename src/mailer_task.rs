@@ -10,7 +10,8 @@ pub(crate) struct MailerTask;
 impl MailerTask {
     pub(crate) fn spawn(config: &Config) -> (JoinHandle<()>, MailerTaskCtl) {
         let (tx, rx) = tokio::sync::mpsc::channel(8);
-        let credentials = Credentials::from((config.gmail_email.clone(), config.gmail_password.clone()));
+        let credentials =
+            Credentials::from((config.gmail_email.clone(), config.gmail_password.clone()));
         let handle = tokio::spawn(async move { r#loop(rx, credentials).await });
         (handle, MailerTaskCtl(tx))
     }

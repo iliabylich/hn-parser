@@ -23,7 +23,13 @@ impl ScraperTask {
 }
 
 async fn r#loop(tx: Sender<(Item, Vec<Item>)>, mut delay: Interval) {
-    let client = Client::new();
+    let client = match Client::new() {
+        Ok(client) => client,
+        Err(err) => {
+            log::error!("failed to create HTTP client: {err:?}");
+            return;
+        }
+    };
 
     loop {
         delay.tick().await;
