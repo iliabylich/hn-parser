@@ -2,7 +2,6 @@ use crate::{
     config::Config,
     highlighter::Highlighter,
     hn_client::Item,
-    non_empty_vec::NonEmptyVec,
     state::{Job, Post, State},
 };
 use anyhow::{Context as _, Result, bail};
@@ -16,7 +15,7 @@ pub(crate) struct StateTask;
 impl StateTask {
     pub(crate) fn spawn(
         config: &Config,
-    ) -> Result<(JoinHandle<()>, StateTaskCtl, Receiver<NonEmptyVec<Job>>)> {
+    ) -> Result<(JoinHandle<()>, StateTaskCtl, Receiver<Vec<Job>>)> {
         let (ctl_tx, ctl_rx) = tokio::sync::mpsc::channel(8);
         let (tx, rx) = tokio::sync::mpsc::channel(8);
         let highlighter = Highlighter::new(config)?;
@@ -26,7 +25,7 @@ impl StateTask {
 }
 
 async fn r#loop(
-    tx: Sender<NonEmptyVec<Job>>,
+    tx: Sender<Vec<Job>>,
     mut rx: Receiver<StateTaskRequest>,
     highlighter: Highlighter,
 ) {
@@ -35,7 +34,7 @@ async fn r#loop(
     while let Some(req) = rx.recv().await {
         match req {
             StateTaskRequest::Set { root, items } => {
-                if let Some(new_jobs) = state.set(root, items, &highlighter) {
+                if let Some(new_jobs) = state.push_and_return_diff(root, items, &highlighter) {
                     if tx.send(new_jobs).await.is_err() {
                         log::error!("failed to send new jobs: channel is closed");
                         break;

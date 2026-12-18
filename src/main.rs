@@ -10,7 +10,6 @@ mod highlighter;
 mod hn_client;
 mod mailer;
 mod mailer_task;
-mod non_empty_vec;
 mod scraper_task;
 mod state;
 mod state_task;

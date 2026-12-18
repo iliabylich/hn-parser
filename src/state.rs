@@ -1,21 +1,22 @@
-use crate::{highlighter::Highlighter, hn_client::Item, non_empty_vec::NonEmptyVec};
+use crate::{highlighter::Highlighter, hn_client::Item};
 use std::collections::HashMap;
 
 #[derive(Default)]
 pub(crate) struct State {
     pub(crate) post: Post,
     pub(crate) jobs: HashMap<u32, Job>,
+    pub(crate) list: Vec<Job>,
 }
 
 impl State {
-    pub(crate) fn set(
+    pub(crate) fn push_and_return_diff(
         &mut self,
         root: Item,
         items: Vec<Item>,
         highlighter: &Highlighter,
-    ) -> Option<NonEmptyVec<Job>> {
+    ) -> Option<Vec<Job>> {
         self.post = Post::from(root);
-        let mut new_jobs = vec![];
+        let mut new = vec![];
         for item in items {
             let job = Job::from(item);
             if !highlighter.can_highlight(&job.text) {
@@ -23,18 +24,19 @@ impl State {
             }
 
             if !self.jobs.contains_key(&job.id) {
-                new_jobs.push(job.clone());
+                new.push(job.clone());
             }
             self.jobs.insert(job.id, job);
         }
+        self.list = self.jobs.values().cloned().collect::<Vec<_>>();
+        self.list.sort_unstable_by_key(|job| job.time);
 
-        NonEmptyVec::try_new(new_jobs)
+        new.sort_unstable_by_key(|job| job.time);
+        if new.is_empty() { None } else { Some(new) }
     }
 
     pub(crate) fn get(&self) -> (Post, Vec<Job>) {
-        let mut jobs = self.jobs.values().cloned().collect::<Vec<_>>();
-        jobs.sort_unstable_by_key(|job| job.time);
-        (self.post.clone(), jobs)
+        (self.post.clone(), self.list.clone())
     }
 }
 

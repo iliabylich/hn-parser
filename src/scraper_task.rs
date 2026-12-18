@@ -16,12 +16,12 @@ impl ScraperTask {
     pub(crate) fn spawn(config: &Config) -> (JoinHandle<()>, Receiver<(Item, Vec<Item>)>) {
         let (tx, rx) = tokio::sync::mpsc::channel(8);
         let delay = interval(Duration::from_secs(config.poll_interval()));
-        let handle = tokio::spawn(async move { r#loop(tx, delay).await });
+        let handle = tokio::spawn(async move { spin(tx, delay).await });
         (handle, rx)
     }
 }
 
-async fn r#loop(tx: Sender<(Item, Vec<Item>)>, mut delay: Interval) {
+async fn spin(tx: Sender<(Item, Vec<Item>)>, mut delay: Interval) {
     let client = match Client::new() {
         Ok(client) => client,
         Err(err) => {

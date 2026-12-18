@@ -1,4 +1,4 @@
-use crate::{config::Config, mailer::Mailer, non_empty_vec::NonEmptyVec, state::Job};
+use crate::{config::Config, mailer::Mailer, state::Job};
 use mail_send::Credentials;
 use tokio::{
     sync::mpsc::{Receiver, Sender},
@@ -17,7 +17,7 @@ impl MailerTask {
     }
 }
 
-async fn r#loop(mut rx: Receiver<NonEmptyVec<Job>>, credentials: Credentials<String>) {
+async fn r#loop(mut rx: Receiver<Vec<Job>>, credentials: Credentials<String>) {
     let mailer = match Mailer::new(credentials) {
         Ok(mailer) => mailer,
         Err(err) => {
@@ -33,10 +33,10 @@ async fn r#loop(mut rx: Receiver<NonEmptyVec<Job>>, credentials: Credentials<Str
     }
 }
 
-pub(crate) struct MailerTaskCtl(Sender<NonEmptyVec<Job>>);
+pub(crate) struct MailerTaskCtl(Sender<Vec<Job>>);
 
 impl MailerTaskCtl {
-    pub(crate) async fn send(&self, jobs: NonEmptyVec<Job>) {
+    pub(crate) async fn send(&self, jobs: Vec<Job>) {
         if self.0.send(jobs).await.is_err() {
             log::error!("failed to send jobs to Mailer task: channel is closed");
         }

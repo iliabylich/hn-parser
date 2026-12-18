@@ -1,4 +1,4 @@
-use crate::{non_empty_vec::NonEmptyVec, state::Job, views::Views};
+use crate::{state::Job, views::Views};
 use anyhow::{Context as _, Result};
 use mail_send::{Credentials, SmtpClientBuilder, mail_builder::MessageBuilder};
 use std::time::Duration;
@@ -48,8 +48,7 @@ impl Mailer {
         }
     }
 
-    pub(crate) async fn send(&self, jobs: NonEmptyVec<Job>) -> Result<()> {
-        let jobs = jobs.into_vec();
+    pub(crate) async fn send(&self, jobs: Vec<Job>) -> Result<()> {
         let body = Views::jobs_email(jobs)?;
         self.send_html_email("New jobs from HN", body).await;
         Ok(())
