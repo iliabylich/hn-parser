@@ -29,7 +29,7 @@ impl Scraper {
         let Some(diff) = state.push_and_return_diff(root, items) else {
             return Ok(());
         };
-        mailer.send(diff).await?;
+        mailer.send(diff).await;
         Ok(())
     }
 }

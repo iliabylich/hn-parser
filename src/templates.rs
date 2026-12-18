@@ -28,4 +28,4 @@ pub(crate) struct Email {
     pub(crate) jobs: Vec<Job>,
 }
 
-pub(crate) static OUTPUT_CSS: &str = include_str!("../templates/output.css");
+pub(crate) static MAIN_CSS: &str = include_str!("../templates/output.css");

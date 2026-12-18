@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use crate::{app_error::AppError, app_state::AppState, config::Config, views::Views};
+use crate::{app_state::AppState, config::Config, views::Views};
 use anyhow::Context as _;
 use anyhow::Result;
 use axum::{
@@ -21,8 +21,8 @@ impl Web {
         state: Arc<Mutex<AppState>>,
     ) -> Result<JoinHandle<()>> {
         let app = Router::new()
-            .route("/", get(get_jobs))
-            .route("/jobs/output.css", get(output_css))
+            .route("/", get(index))
+            .route("/jobs/main.css", get(main_css))
             .with_state(state);
 
         let port = config.port;
@@ -41,16 +41,16 @@ impl Web {
     }
 }
 
-async fn get_jobs(State(state): State<Arc<Mutex<AppState>>>) -> Result<Html<String>, AppError> {
-    let (post, jobs) = {
-        let state = state.lock().await;
-        state.get()
-    };
-    let html = Views::index(post, jobs)?;
-    Ok(Html(html))
+async fn index(State(state): State<Arc<Mutex<AppState>>>) -> Html<String> {
+    let state = state.lock().await;
+    let (post, jobs) = state.get();
+    Html(Views::index(post, jobs))
 }
 
-async fn output_css() -> impl IntoResponse {
-    let css = Views::output_css();
-    (StatusCode::OK, [("content-type", "text/css")], css)
+async fn main_css() -> impl IntoResponse {
+    (
+        StatusCode::OK,
+        [("content-type", "text/css")],
+        Views::output_css(),
+    )
 }

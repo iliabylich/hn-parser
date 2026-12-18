@@ -6,7 +6,6 @@ use crate::{
 use anyhow::Result;
 use tokio::sync::Mutex;
 
-mod app_error;
 mod app_state;
 mod config;
 mod highlighter;
@@ -32,7 +31,6 @@ async fn main() -> Result<()> {
     let state = Arc::new(Mutex::new(AppState::new(highlighter)));
 
     let scraper = Scraper::spawn(&config, Arc::clone(&state))?;
-
     let web = Web::spawn(&config, Arc::clone(&state)).await?;
 
     tokio::try_join!(scraper, web)?;
