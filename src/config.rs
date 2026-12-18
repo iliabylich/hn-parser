@@ -1,34 +1,42 @@
 use anyhow::{Context as _, Result};
-use serde::Deserialize;
 
-#[derive(Deserialize)]
 pub(crate) struct Config {
-    // Server options
     pub(crate) port: u16,
-
-    // HN options
     pub(crate) poll_interval_in_seconds: u64,
-
-    // Parser options
     pub(crate) keywords: Vec<String>,
-
-    // Gmail options
     pub(crate) gmail_email: String,
     pub(crate) gmail_password: String,
 }
 
-#[cfg(debug_assertions)]
-const CONFIG_PATH: &str = "config.toml";
-
-#[cfg(not(debug_assertions))]
-const CONFIG_PATH: &str = "/etc/hnparser.toml";
+fn parse_var<T>(name: &str) -> Result<T>
+where
+    T: std::str::FromStr,
+    T::Err: std::error::Error + Send + Sync + 'static,
+{
+    std::env::var(name)
+        .with_context(|| format!("failed to read env var {name}"))?
+        .parse()
+        .with_context(|| format!("failed to parse env var {name}"))
+}
 
 impl Config {
-    pub(crate) async fn read() -> Result<Self> {
-        let contents = tokio::fs::read_to_string(CONFIG_PATH)
-            .await
-            .context("failed to read config file")?;
-        toml::from_str(&contents).context("failed to parse config file")
+    pub(crate) fn read() -> Result<Self> {
+        Ok(Self {
+            port: parse_var("HNPARSER_PORT")?,
+            poll_interval_in_seconds: parse_var("HNPARSER_POLL_INTERVAL_IN_SECONDS")?,
+            keywords: parse_var::<String>("HNPARSER_KEYWORDS")?
+                .split(',')
+                .filter_map(|kw| {
+                    if kw.is_empty() {
+                        None
+                    } else {
+                        Some(kw.trim().to_string())
+                    }
+                })
+                .collect(),
+            gmail_email: parse_var("HNPARSER_GMAIL_EMAIL")?,
+            gmail_password: parse_var("HNPARSER_GMAIL_PASSWORD")?,
+        })
     }
 
     pub(crate) fn poll_interval(&self) -> u64 {

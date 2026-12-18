@@ -1,8 +1,10 @@
 [Unit]
 AssertPathExists=/usr/bin/hnparser
+AssertPathExists=/etc/hnparser/env
 
 [Service]
 WorkingDirectory=~
+EnvironmentFile=/etc/hnparser/env
 ExecStart=/usr/bin/hnparser
 Restart=always
 PrivateTmp=false

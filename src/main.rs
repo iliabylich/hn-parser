@@ -27,7 +27,7 @@ async fn main() -> Result<()> {
         .install_default()
         .map_err(|_| anyhow::anyhow!("failed to install rustls crypto provider"))?;
 
-    let config = Config::read().await?;
+    let config = Config::read()?;
     log::info!("Running with config {config:?}");
 
     let (scraper, mut scraper_rx) = ScraperTask::spawn(&config);
