@@ -1,8 +1,5 @@
-use std::sync::Arc;
-
 use crate::{app_state::AppState, config::Config, views::Views};
-use anyhow::Context as _;
-use anyhow::Result;
+use anyhow::{Context as _, Result};
 use axum::{
     Router,
     extract::State,
@@ -11,8 +8,8 @@ use axum::{
     routing::get,
 };
 use parking_lot::Mutex;
-use tokio::net::TcpListener;
-use tokio::task::JoinHandle;
+use std::sync::Arc;
+use tokio::{net::TcpListener, task::JoinHandle};
 
 pub(crate) struct Web;
 

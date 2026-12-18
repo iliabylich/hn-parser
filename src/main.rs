@@ -1,10 +1,9 @@
-use std::sync::Arc;
-
 use crate::{
     app_state::AppState, config::Config, highlighter::Highlighter, scraper::Scraper, web::Web,
 };
 use anyhow::Result;
 use parking_lot::Mutex;
+use std::sync::Arc;
 
 mod app_state;
 mod config;
