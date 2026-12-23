@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 defaults:
   run:
@@ -46,8 +47,7 @@ jobs:
           artifacts: "target/debian/*.deb"
           tag: v${{ inputs.version }}
 
-      - run: cp target/debian/hnparser_${{ inputs.version }}_amd64.deb .
-      - env:
-          DEB_DEPLOY_URL: ${{ secrets.DEB_DEPLOY_URL }}
-          DEB_DEPLOY_TOKEN: ${{ secrets.DEB_DEPLOY_TOKEN }}
-        run: ./.github/scripts/deploy-deb.sh hnparser_${{ inputs.version }}_amd64.deb
+      - uses: iliabylich/minippa@push
+        with:
+          file: target/debian/hnparser_${{ inputs.version }}_amd64.deb
+          url: ${{ secrets.DEB_DEPLOY_URL }}
