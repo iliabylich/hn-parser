@@ -1,8 +1,3 @@
-monorepo_root = true
-
-[monorepo]
-config_roots = [".github"]
-
 [tools]
 node = "latest"
 cargo-binstall = "latest"
@@ -11,19 +6,20 @@ cargo-binstall = "latest"
 _.file = { path = ".env", redact = true }
 
 [settings]
+experimental = true
 cargo.binstall_quickinstall = true
 cargo.binstall_only = true
 
 [task_config]
 shell = "bash -euo pipefail -c"
+includes = [
+    "git::https://github.com/iliabylich/mise-config.git//rust.toml?ref=master",
+    "git::https://github.com/iliabylich/mise-config.git//npm.toml?ref=master",
+    "git::https://github.com/iliabylich/mise-config.git//gh-actions.toml?ref=master",
+]
 
 [tasks.dev]
-depends = ["cargo:watch", "tailwind:watch"]
-
-[tasks."cargo:watch"]
-hide = true
-tools = { "cargo:cargo-watch" = "latest" }
-run = "cargo watch -x run"
+depends = ["cargo:watch -x run", "tailwind:watch"]
 
 [tasks."tailwind:watch"]
 hide = true
@@ -31,17 +27,15 @@ run = "npx @tailwindcss/cli -i templates/index.css -o ./templates/output.css --w
 
 [tasks.release]
 usage = 'flag "--version <version>" required=#true help="Release version in MAJOR.MINOR.PATCH format"'
-tools = { "cargo:cargo-deb" = "latest" }
-run = """
-npm install
-npx @tailwindcss/cli -i templates/index.css -o ./templates/output.css --minify
-cargo deb --target=x86_64-unknown-linux-musl --deb-version "{{usage.version}}"
-"""
-
-[tasks."cargo:outdated"]
-hide = true
-tools = { "cargo:cargo-outdated" = "latest" }
-run = "cargo outdated"
+run = [
+    "npm install",
+    "npx @tailwindcss/cli -i templates/index.css -o ./templates/output.css --minify",
+    { task = "cargo:deb --target=x86_64-unknown-linux-musl --deb-version {{usage.version}}" },
+]
 
 [tasks.outdated]
-run = [{ task = "cargo:outdated" }, { task = "//.github:outdated" }]
+depends = ["cargo:outdated", "npm:outdated", "gh-action:outdated"]
+
+[tasks."gh-action:release"]
+usage = 'flag "--version <version>" required=#true help="Release version in MAJOR.MINOR.PATCH format"'
+run = 'gh workflow run release --ref master -f version="{{usage.version}}"'
